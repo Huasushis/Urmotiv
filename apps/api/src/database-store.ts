@@ -2687,9 +2687,9 @@ export class DatabaseDataStore implements DataStore {
     const visibleIds=items.map(item=>BigInt(item.id));
     const counts=visibleIds.length?await this.handle.query<{id:string;approve:number;reject:number;requestChanges:number;ai:number}>(sql`
       SELECT p.id::text AS id,
-        count(*) FILTER(WHERE o.source='human' AND o.verdict='approve')::int AS approve,
-        count(*) FILTER(WHERE o.source='human' AND o.verdict='reject')::int AS reject,
-        count(*) FILTER(WHERE o.source='human' AND o.verdict='request_changes')::int AS "requestChanges",
+        count(*) FILTER(WHERE o.verdict='approve')::int AS approve,
+        count(*) FILTER(WHERE o.verdict='reject')::int AS reject,
+        count(*) FILTER(WHERE o.verdict='request_changes')::int AS "requestChanges",
         count(*) FILTER(WHERE o.source<>'human')::int AS ai
       FROM problems p JOIN review_rounds r ON r.problem_id=p.id AND r.round=p.current_review_round
       JOIN review_opinions o ON o.round_id=r.id AND o.is_active=true
@@ -2831,6 +2831,7 @@ export class DatabaseDataStore implements DataStore {
         listUsers: () => [],
         listReviews: () => [],
         hasTags: async (tagIds) => tagIds.length === 0,
+        withdrawReview: async () => { throw new Error("Missing problem"); },
         upsertReview: () => {
           throw new Error("审核意见与当前题目不匹配。");
         },
@@ -2897,6 +2898,11 @@ export class DatabaseDataStore implements DataStore {
             .map(copy)
             .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
         hasTags: (tagIds) => hasActiveTags(executor, tagIds),
+        withdrawReview: async (review, requestId) => {
+          await executor.execute(sql`UPDATE review_opinions SET is_active=false,invalidated_at=now(),invalidation_reason='本人撤回',updated_at=now() WHERE id=${review.id}::uuid AND reviewer_user_id=${BigInt(review.reviewerId)} AND is_active=true`);
+          await executor.execute(sql`INSERT INTO audit_events(actor_user_id,request_id,action,object_type,object_id,result,metadata) VALUES(${BigInt(review.reviewerId)},${requestId}::uuid,'review.withdraw','problem',${problemId},'success',${JSON.stringify({round:review.expectedRound})}::jsonb)`);
+          reviews.delete(`${review.expectedRound}:${review.reviewerId}`);
+        },
         upsertReview: (review) => {
           if (review.problemId !== problemId) {
             throw new Error("审核意见与当前题目不匹配。");

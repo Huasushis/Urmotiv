@@ -1,3 +1,4 @@
+import {AgentConnectButton} from './agent-connect-button';
 import { Bell, BookOpen } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -8,7 +9,7 @@ const Popup = lazy(() =>
     default: m.AnnouncementPopup,
   })),
 );
-export function NotificationButton({ userId }: { userId: string }) {
+export function NotificationButton({ userId,canConnect=true }: { userId: string;canConnect?:boolean }) {
   const [dismissed, setDismissed] = useState(false),
     location = useLocation();
   const feed = useQuery({
@@ -20,6 +21,7 @@ export function NotificationButton({ userId }: { userId: string }) {
   const first = feed.data?.items[0];
   return (
     <div className="header-utilities">
+      {canConnect?<AgentConnectButton/>:null}
       <Link
         to="/guide"
         className="icon-button"

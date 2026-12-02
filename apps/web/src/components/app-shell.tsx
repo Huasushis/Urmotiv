@@ -155,7 +155,7 @@ export function AppShell({ session, identity, demoEnabled, children }: AppShellP
               </NavLink>
             ) : null}
           </nav>
-          {session.accountType==='human'?<NotificationButton key={session.id} userId={session.id}/>:null}
+          {session.accountType==='human'?<NotificationButton key={session.id} userId={session.id} canConnect={!identity?.switched}/>:null}
           <details className="user-menu" ref={menuRef}>
             <summary aria-label="打开账号菜单">
               <HeaderAvatar user={session} />

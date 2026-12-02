@@ -1,3 +1,4 @@
+import {AgentAccess} from './agent-access';
 import { randomUUID } from "node:crypto";
 import {
   createLocalDatabase,
@@ -227,6 +228,7 @@ try {
   });
 
   const app = await createApp({
+    agentAccess:new AgentAccess(database),
     reviewEmail,
     announcements:new AnnouncementService(database),
     ...(backup?{backup,backupMaintenance}:{}),

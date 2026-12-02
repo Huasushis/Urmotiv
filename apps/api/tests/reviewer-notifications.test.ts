@@ -171,7 +171,7 @@ it("数量按题去重、一致率排除待审/需修改/旧轮次；过滤仍�
     ai: 0,
   });
   expect(allPage.reviewCounts?.[unreviewed.id]).toEqual({
-    approve: 0,
+    approve: 1,
     reject: 0,
     requestChanges: 0,
     ai: 1,
@@ -382,4 +382,14 @@ it("个人偏好接口只能修改自己，拒绝匿名/机器人/跨站请求�
   } finally {
     await app.close();
   }
+});
+
+it('列表三类意见计数包含机器人，失效和旧轮次不计入',async()=>{
+ const {db,store,create,opinion,put}=await fixture();const p=await create();
+ await put(opinion(p.id,'approve'));const robot=opinion(p.id,'reject',ids.robot);await put(robot);
+ const read=async()=> (await store.listVisibleProblems({page:1,pageSize:20,search:'',owner:'all',sort:'updated_desc'},createProblemVisibility((await store.getUser(ids.reviewer))!))).reviewCounts?.[p.id];
+ expect(await read()).toEqual({approve:1,reject:1,requestChanges:0,ai:1});
+ await put({...robot,verdict:'request_changes'});expect(await read()).toEqual({approve:1,reject:0,requestChanges:1,ai:1});
+ await db.execute(sql`UPDATE review_opinions SET is_active=false,invalidated_at=now(),invalidation_reason='合成失效' WHERE id=${robot.id}::uuid`);
+ expect(await read()).toEqual({approve:1,reject:0,requestChanges:0,ai:0});
 });

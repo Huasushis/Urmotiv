@@ -278,7 +278,7 @@ describe("数据库题目仓库", () => {
       await store.consumeEmailVerificationToken("c".repeat(64), "2026-07-26T00:00:00.000Z")
     ).toBeUndefined();
 
-    const session = await store.createSession(created!.id, "2026-12-01T00:00:00.000Z");
+    const session = await store.createSession(created!.id, new Date(Date.now() + 86_400_000).toISOString());
     expect(await store.getSession(session.id)).toEqual(expect.objectContaining({ userId: created!.id }));
     await store.putLoginState("a".repeat(64), "2026-12-01T00:00:00.000Z");
     expect(await store.consumeLoginState("a".repeat(64), "2026-07-26T00:00:00.000Z")).toBe(true);

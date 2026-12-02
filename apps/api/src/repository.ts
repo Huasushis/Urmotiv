@@ -75,6 +75,7 @@ export interface ProblemTransaction {
   listReviews(round: number): StoredReview[];
   hasTags(tagIds: readonly string[]): Promise<boolean>;
   upsertReview(review: StoredReview): void;
+  withdrawReview(review: StoredReview, requestId: string): Promise<void>;
   replaceProblem(
     problem: StoredProblem,
     expectedRevision: number,
@@ -1237,7 +1238,7 @@ export class InMemoryDataStore implements DataStore {
     const items = sortProblems(visible, filters.sort).slice(start, start + filters.pageSize).map(copy);
     const reviewCounts=Object.fromEntries(items.map(p=>{
       const count={approve:0,reject:0,requestChanges:0,ai:0};
-      for(const review of this.reviews.values())if(review.problemId===p.id&&review.expectedRound===p.reviewRound){if(review.source!=='human')count.ai++;else if(review.verdict==='request_changes')count.requestChanges++;else count[review.verdict]++;}
+      for(const review of this.reviews.values())if(review.problemId===p.id&&review.expectedRound===p.reviewRound){if(review.source!=='human')count.ai++;if(review.verdict==='request_changes')count.requestChanges++;else count[review.verdict]++;}
       return [p.id,count];
     }));
     return {items,total,reviewedIds:items.filter(problem=>[...this.reviews.values()].some(review=>review.problemId===problem.id&&review.reviewerId===visibility.viewerId&&review.expectedRound===problem.reviewRound&&review.source==='human')).map(problem=>problem.id),reviewCounts};
@@ -1319,6 +1320,7 @@ export class InMemoryDataStore implements DataStore {
             const tag = this.tags.get(tagId);
             return tag !== undefined && tag.active !== false;
           }),
+        withdrawReview: async (review) => { reviews.delete(`${review.problemId}:${review.expectedRound}:${review.reviewerId}`); },
         upsertReview: (review) => {
           if (review.problemId !== problemId) {
             throw new Error("审核意见与当前题目不匹配。");

@@ -8,14 +8,14 @@ import { SiteFooter } from "./components/site-footer";
 import { ApiError, getSession } from "./lib/api";
 import { DemoLoginPage } from "./pages/demo-login-page";
 import { ProblemListPage } from "./pages/problem-list-page";
-import { ProfilePage } from "./pages/profile-page";
 import { VerifyEmailPage } from "./pages/verify-email-page";
-import { LeaderboardPage } from "./pages/leaderboard-page";
 import { AccountActionPage, PasswordRecoveryPage } from "./pages/account-recovery-page";
 
 import { PageLoadBoundary } from "./components/page-load-boundary";
 
 const loaders = {
+  profile:()=>import("./pages/profile-page"),
+  leaderboard:()=>import("./pages/leaderboard-page"),
   guide:()=>import('./pages/guide-page'),
   announcements:()=>import('./pages/announcements-page'),
   backup: () => import("./pages/backup-page"),
@@ -29,6 +29,8 @@ const loaders = {
   section: () => import("./pages/admin-section-page"),
   permissions: () => import("./pages/admin-permissions-page")
 };
+const ProfilePage=lazy(()=>loaders.profile().then(m=>({default:m.ProfilePage})));
+const LeaderboardPage=lazy(()=>loaders.leaderboard().then(m=>({default:m.LeaderboardPage})));
 const AdminPage=lazy(()=>loaders.admin().then(m=>({default:m.AdminPage})));
 const GuidePage=lazy(()=>loaders.guide().then(m=>({default:m.GuidePage})));
 const AnnouncementsPage=lazy(()=>loaders.announcements().then(m=>({default:m.AnnouncementsPage})));
@@ -43,6 +45,8 @@ const AdminSectionPage=lazy(()=>loaders.section().then(m=>({default:m.AdminSecti
 const AdminPermissionsPage=lazy(()=>loaders.permissions().then(m=>({default:m.AdminPermissionsPage})));
 
 function loadRoute(path:string):Promise<unknown>|undefined {
+  if(path==='/profile')return loaders.profile();
+  if(path==='/leaderboard')return loaders.leaderboard();
   if(path==='/guide')return loaders.guide();
   if(path==='/notifications'||path==='/admin/announcements')return loaders.announcements();
   if(path==='/admin/backups')return loaders.backup();

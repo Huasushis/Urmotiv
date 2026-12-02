@@ -1,3 +1,4 @@
+import {AgentAccessPanel} from '../components/agent-access-panel';
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -461,6 +462,7 @@ function ServiceAccountsSection({ canManagePermissions }: { canManagePermissions
         <p className="field-help">账号角色和权限在“用户管理”与“角色与权限”中调整；令牌只能收窄权限，不能扩大权限。</p>
       </section>
 
+      {selectedId ? <AgentAccessPanel key={selectedId} userId={selectedId} /> : null}
       <section className="plain-panel service-account-detail-panel">
         {selected === undefined ? (
           <div className="admin-empty"><h2>没有可管理的机器人账号</h2><p>请先在账号权限体系中准备机器人账号。</p></div>

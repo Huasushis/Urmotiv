@@ -1882,3 +1882,18 @@ export const auditEvents = pgTable(
     check("audit_events_object_type_ck", sql`length(btrim(${table.objectType})) > 0`)
   ]
 );
+
+export const agentTokens=pgTable('agent_tokens',{
+ id:uuid('id').primaryKey(),userId:bigint('user_id',{mode:'bigint'}).notNull().references(()=>users.id),
+ digest:text('digest').notNull().unique(),expiresAt:timestamp('expires_at',{withTimezone:true}).notNull(),
+ createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),revokedAt:timestamp('revoked_at',{withTimezone:true})
+},t=>[index('agent_tokens_user_idx').on(t.userId)]);
+export const agentPreferences=pgTable('agent_preferences',{
+ userId:bigint('user_id',{mode:'bigint'}).primaryKey().references(()=>users.id),notes:text('notes').notNull().default(''),autoReview:boolean('auto_review').notNull().default(false)
+});
+export const agentReviewFeedback=pgTable('agent_review_feedback',{
+ id:uuid('id').primaryKey(),userId:bigint('user_id',{mode:'bigint'}).notNull().references(()=>users.id),
+ problemId:bigint('problem_id',{mode:'bigint'}).notNull().references(()=>problems.id),round:integer('round').notNull(),revision:integer('revision').notNull(),
+ proposal:jsonb('proposal').notNull(),finalReview:jsonb('final_review'),feedback:text('feedback').notNull().default(''),matched:boolean('matched'),
+ createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),confirmedAt:timestamp('confirmed_at',{withTimezone:true})
+},t=>[uniqueIndex('agent_review_feedback_user_id_problem_id_round_key').on(t.userId,t.problemId,t.round),index('agent_feedback_owner_idx').on(t.userId,t.createdAt)]);

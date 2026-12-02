@@ -1343,6 +1343,21 @@ export class ProblemService {
     return this.toProblem(updated, user);
   }
 
+  public async withdrawOwnReview(user: StoredUser, problemId: string, expectedRound: number, requestId: string): Promise<void> {
+    await this.findVisibleProblem(user,problemId);
+    await this.store.runProblemTransaction(problemId,async transaction=>{
+      const actor=await transaction.lockUserForAuthorization(user.id);
+      const problem=transaction.getProblem();
+      if(!actor||!problem||!canViewProblem(createProblemVisibility(actor,this.now()),problem))throw notFound();
+      if(actor.accountType!=='human'||!hasPermission(actor,'auth.login',{},this.now()))throw forbidden();
+      if(problem.status!=='pending_review'||problem.reviewRound!==expectedRound)throw conflict('只能撤回当前待审核轮次的本人意见。');
+      this.requireOpenRoundState(problem);
+      const review=transaction.listReviews(expectedRound).find(item=>item.reviewerId===actor.id);
+      if(!review)throw notFound();
+      await transaction.withdrawReview(review,requestId);
+    });
+  }
+
   public async submitReview(
     user: StoredUser,
     problemId: string,

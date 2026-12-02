@@ -220,6 +220,7 @@
       "breakpoints": true
     },
     {"idx":31,"version":"7","when":1790000000000,"tag":"0031_announcements","breakpoints":true},
-    {"idx":32,"version":"7","when":1790000001000,"tag":"0032_review_email_notifications","breakpoints":true}
+    {"idx":32,"version":"7","when":1790000001000,"tag":"0032_review_email_notifications","breakpoints":true},
+    {"idx":33,"version":"7","when":1796169600000,"tag":"0033_agent_access","breakpoints":true}
   ]
 }

@@ -1,3 +1,4 @@
+import {AgentAccessPanel} from '../components/agent-access-panel';
 import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Trash2, UserRound } from "lucide-react";
@@ -385,6 +386,7 @@ export function ProfilePage() {
           ) : null}
         </div>
       </section>
+      <AgentAccessPanel />
       <AccountSecurityPanel />
       <EmailNotificationsPanel />
       <LinkedIdentitiesPanel />

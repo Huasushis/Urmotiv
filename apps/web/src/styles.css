@@ -6358,3 +6358,21 @@ textarea:read-only {
 .guide-screenshot img { width:100%; height:auto; border:1px solid var(--border-color,#cbd5e1); border-radius:1rem; }
 .guide-screenshot figcaption { color:var(--muted,#526871); margin-top:.5rem; font-size:.85rem; }
 .withdraw-list-button { margin-top:.5rem; }
+
+.agent-connect-dialog .agent-connect-content { margin: 20px 0; display: grid; gap: 16px; }
+.agent-connect-content p { margin: 0; line-height: 1.7; }
+.agent-connect-steps { display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:8px; background:var(--surface-subtle); color:var(--teal-dark); padding:14px 16px; font-size:13px; }
+.agent-connect-steps [aria-hidden] { color:var(--text-faint); }
+.agent-credential-note { color:var(--text-soft); font-size:12px; border-left:2px solid var(--border); padding-left:12px; }
+.agent-prompt-details summary { cursor:pointer; color:var(--teal-dark); font-size:13px; }
+.agent-prompt-details textarea { width:100%; box-sizing:border-box; margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:6px; background:var(--surface-subtle); color:var(--text); font:12px/1.6 var(--font-mono,monospace); resize:vertical; }
+.agent-connect-dialog footer .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.agent-access-panel { display:grid; gap:16px; }
+.agent-access-panel > h2,.agent-access-panel > p { margin:0; }
+.agent-access-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.agent-access-panel .checkbox-label { display:flex; align-items:center; gap:8px; }
+.agent-access-panel .checkbox-label input { width:16px; height:16px; min-height:0; flex:0 0 16px; accent-color:var(--teal-dark); }
+.agent-access-panel .agent-learning-help { font-size:13px; color:var(--text-soft); line-height:1.7; }
+.agent-learning-help summary { cursor:pointer; }
+.agent-access-panel .field textarea { min-height:96px; }
+@media(max-width:600px) { .agent-connect-dialog { padding:20px; } .agent-connect-steps { padding:12px; font-size:12px; } .agent-connect-dialog footer { align-items:stretch; } .agent-connect-dialog footer .primary-button { width:100%; } }

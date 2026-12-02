@@ -1143,3 +1143,5 @@ export function saveAnnouncement(input:AnnouncementInput,id?:string,expectedRevi
 export function readAnnouncement(id:string,revision:number){return request(`/announcements/${encodeURIComponent(id)}/read`,json({revision}),z.object({ok:z.literal(true)}).strict());}
 export function announcementRoles(){return request('/admin/announcements/roles',{method:'GET'},z.object({items:z.array(z.object({id:z.string().uuid(),name:z.string()}))}));}
 export function getFermataLogs(level='all'){return request('/admin/fermata/logs?level='+encodeURIComponent(level),{method:'GET'},fermataLogsSchema);}
+
+export function withdrawMyReview(problemId:string,expectedRound:number){return request(`/problems/${encodeURIComponent(problemId)}/reviews/withdraw`,json({expectedRound}),okResponseSchema);}

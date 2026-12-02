@@ -1,3 +1,4 @@
+import {withdrawMyReview} from '../lib/api';
 import {
   AlertTriangle,
   ChevronDown,
@@ -1164,6 +1165,11 @@ export function ReviewTab({
     setSuggestionNotice(null);
   }, [problem.id]);
 
+  const withdrawReview=useMutation({mutationFn:()=>withdrawMyReview(problem.id,problem.reviewRound),onSuccess:()=>{
+    void client.invalidateQueries({queryKey:['reviews',problem.id]});
+    void client.invalidateQueries({queryKey:['problems']});
+    void client.invalidateQueries({queryKey:['reviewer-statistics']});
+  }});
   const submit = useMutation({
     mutationFn: (input: ReviewInput) => createReview(problem.id, input),
     onSuccess: (summary) => {
@@ -1530,6 +1536,8 @@ export function ReviewTab({
         </section>
       ) : null}
 
+      {ownReview && problem.status==='pending_review' ? <button className="secondary-button" disabled={withdrawReview.isPending} onClick={()=>{if(window.confirm('撤回本轮自己的审核意见？撤回后不再计票，历史记录仍保留。'))withdrawReview.mutate();}}>撤回我的审核意见</button> : null}
+      {withdrawReview.error ? <p role="alert">{withdrawReview.error.message}</p> : null}
       {reviews.isError ? <div className="inline-error">{reviews.error.message}</div> : null}
       <div className="review-layout">
         <section className="review-history">

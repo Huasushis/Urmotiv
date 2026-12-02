@@ -428,8 +428,8 @@ export function ProblemListPage({
                       {statusText[problem.status]}
                     </span>
                     {problem.reviewCounts?<small className="review-counts" title="当前轮次已提交的意见数量，不等于审核规则中的有效票数；AI 是否计票由站点规则决定。">
-                      <span>{Object.values(problem.reviewCounts).some(count=>count>0)?`人工：通过 ${problem.reviewCounts.approve} · 不通过 ${problem.reviewCounts.reject} · 需修改 ${problem.reviewCounts.requestChanges}`:'暂无审核'}</span>
-                      {problem.reviewCounts.ai>0?<span>AI 意见 {problem.reviewCounts.ai}</span>:null}
+                      <span>{Object.values(problem.reviewCounts).some(count=>count>0)?`通过 ${problem.reviewCounts.approve} · 不通过 ${problem.reviewCounts.reject} · 需修改 ${problem.reviewCounts.requestChanges}`:'暂无审核'}</span>
+                      {problem.reviewCounts.ai>0?<span>其中 AI 意见 {problem.reviewCounts.ai}</span>:null}
                     </small>:null}
                     {problem.owner.id===currentSession?.id&&problem.capabilities.canWithdraw?<button type="button" className="secondary-button compact-button withdraw-list-button" disabled={withdrawal.isPending} onClick={()=>{if(window.confirm('撤回为草稿？已有审核记录会保留，再次提交会开始新一轮审核。'))withdrawal.mutate(problem);}}>撤回为草稿</button>:null}
                   </td>

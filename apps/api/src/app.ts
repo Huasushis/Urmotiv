@@ -1,3 +1,4 @@
+import {AgentAccess,registerAgentRoutes} from './agent-access';
 import { randomUUID } from "node:crypto";
 import { emailNotificationPreferencesSchema } from '@urmotiv/contracts';
 import { ReviewEmailService, sendReviewEmail } from './review-email';
@@ -214,6 +215,7 @@ export interface ProblemFilePartsOptions {
 }
 
 export interface ApiAppOptions {
+  agentAccess?: AgentAccess;
   reviewEmail?: ReviewEmailService;
   announcements?: AnnouncementService;
   backup?: BackupService;
@@ -877,6 +879,8 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
     }
     return user;
   }
+
+  if(options.agentAccess)registerAgentRoutes(app,{access:options.agentAccess,store:dependencies.store,service:dependencies.service,session:requireUser,directSession:async request=>{const c=await currentSession(request);return !!c&&c.actor.id===c.user.id;}});
 
   async function requirePluginManager(request: FastifyRequest): Promise<StoredUser> {
     const user = await requireUser(request);
@@ -3110,6 +3114,12 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
     );
   });
 
+  app.post("/api/v1/problems/:problemId/reviews/withdraw",async request=>{
+    const user=await requireUser(request);
+    const input=z.object({expectedRound:z.number().int().positive()}).strict().parse(request.body);
+    await dependencies.service.withdrawOwnReview(user,parseProblemId(request),input.expectedRound,request.id);
+    return {ok:true};
+  });
   app.post("/api/v1/problems/:problemId/reviews", async (request) => {
     const user = await requireUser(request);
     const input = reviewInputSchema.strict().parse(request.body);
