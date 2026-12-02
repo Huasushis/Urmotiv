@@ -272,7 +272,7 @@ export function registerAgentRoutes(
         result: await service.submitReview(user, id, input.review, request.id),
       };
     await access.database.execute(
-      sql`INSERT INTO agent_review_feedback(id,user_id,problem_id,round,revision,proposal) VALUES(${randomUUID()}::uuid,${BigInt(user.id)},${BigInt(id)},${input.review.expectedRound},${input.expectedRevision},${JSON.stringify(input.review)}::jsonb) ON CONFLICT(user_id,problem_id,round) DO UPDATE SET proposal=excluded.proposal,revision=excluded.revision WHERE agent_review_feedback.confirmed_at IS NULL`,
+      sql`INSERT INTO agent_review_feedback(id,user_id,problem_id,round,revision,proposal) VALUES(${randomUUID()}::uuid,${BigInt(user.id)},${BigInt(id)},${input.review.expectedRound},${input.expectedRevision},${JSON.stringify(input.review)}::jsonb) ON CONFLICT(user_id,problem_id,round) DO UPDATE SET proposal=excluded.proposal,revision=excluded.revision,final_review=NULL,feedback='',matched=NULL,confirmed_at=NULL,created_at=now()`,
     );
     return {
       needsHuman: true,

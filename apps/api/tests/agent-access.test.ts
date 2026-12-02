@@ -214,13 +214,26 @@ it("人工确认学习、撤回保留历史、越权及旧轮次拒绝", async (
     sql`SELECT is_active FROM review_opinions WHERE reviewer_user_id=${BigInt(ids.reviewer)}`,
   );
   expect(history.some((x) => !x.is_active)).toBe(true);
+  const current = await app.inject({ url: `/api/v1/agent/problems/${p.id}`, headers: rh });
+  const renewed = await app.inject({
+    method: "POST",
+    url: `/api/v1/agent/problems/${p.id}/reviews`,
+    headers: rh,
+    payload: { ...proposal, expectedRevision: current.json().revision },
+  });
+  expect(renewed.statusCode).toBe(200);
+  expect(renewed.json().needsHuman).toBe(true);
+  const renewedState = await access.state(ids.reviewer);
+  expect(renewedState.examples).toHaveLength(1);
+  expect(renewedState.examples[0]?.final_review).toBeNull();
+  expect(renewedState.examples[0]?.matched).toBeNull();
   expect(
     (
       await app.inject({
         method: "POST",
-        url: `/api/v1/problems/${p.id}/reviews`,
+        url: `/api/v1/me/agent/feedback/${example.id}`,
         headers: human,
-        payload: review,
+        payload: { review, feedback: "撤回后重新确认" },
       })
     ).statusCode,
   ).toBe(200);
