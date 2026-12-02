@@ -37,6 +37,7 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
+import { AgentAccess } from "../src/agent-access";
 import {
   createBuiltinPluginDefinitions,
   hydroFormatPluginId
@@ -98,6 +99,7 @@ interface TransferTestContext {
 }
 
 interface TransferTestAppOptions {
+  readonly agentAccess?: boolean;
   readonly adapters?: ReadonlyMap<string, ProblemFormatAdapter>;
   readonly adapterCatalog?: ProblemFormatAdapterCatalog;
   readonly pluginHost?: TrustedPluginHost;
@@ -231,6 +233,7 @@ async function makeTransferApp(
   });
 
   const app = await createApp({
+    ...(options.agentAccess ? { agentAccess: new AgentAccess(database) } : {}),
     demoAuthEnabled: true,
     store,
     contestStore: new DatabaseContestStore(database),
@@ -442,6 +445,36 @@ async function revokeExportPermissions(
 }
 
 describe("题目包导入", () => {
+  it("外接接口完成二进制上传、导入导出，越权与撤权后的旧下载被拒绝", async () => {
+    const { app, database, worker } = await makeTransferApp({ agentAccess: true });
+    const access = new AgentAccess(database);
+    const leader = { authorization: `Bearer ${(await access.issue(databaseDemoUserIds.leader, databaseDemoUserIds.leader)).token}` };
+    const author = { authorization: `Bearer ${(await access.issue(databaseDemoUserIds.author, databaseDemoUserIds.author)).token}` };
+    const base = "/api/v1/agent/api/transfer";
+    const uploaded = await app.inject({ method: "POST", url: `${base}/uploads?originalName=synthetic.zip`, headers: { ...leader, "content-type": "application/octet-stream" }, payload: Buffer.from(await nativeZipOf(fixtureProblem())) });
+    expect(uploaded.statusCode).toBe(200);
+    const upload = uploaded.json();
+    const previewInput = { fileId: upload.fileId, formatId: "urmotiv" };
+    expect((await app.inject({ method: "POST", url: `${base}/imports/preview`, headers: author, payload: previewInput })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: `${base}/imports/preview`, headers: leader, payload: previewInput })).statusCode).toBe(200);
+    const imported = await app.inject({ method: "POST", url: `${base}/imports`, headers: leader, payload: { ...previewInput, sha256: upload.sha256, idempotencyKey: "agent-import" } });
+    expect(imported.statusCode).toBe(200);
+    expect(await worker.runOnce()).toBe(true);
+    const result = await app.inject({ url: `${base}/imports/${imported.json().id}`, headers: leader });
+    expect(result.json().state).toBe("succeeded");
+    const problemId = result.json().items[0].importedProblemId;
+    const exportInput = { targetFormat: "urmotiv", problems: [{ problemId, includeFileCategories: ["testdata"] }] };
+    expect((await app.inject({ method: "POST", url: `${base}/exports/preview`, headers: leader, payload: exportInput })).statusCode).toBe(200);
+    const exported = await app.inject({ method: "POST", url: `${base}/exports`, headers: leader, payload: { ...exportInput, idempotencyKey: "agent-export" } });
+    expect(exported.statusCode).toBe(200);
+    expect(await worker.runOnce()).toBe(true);
+    const download = `${base}/exports/${exported.json().id}/download`;
+    expect((await app.inject({ url: download, headers: leader })).statusCode).toBe(200);
+    expect((await app.inject({ url: download, headers: author })).statusCode).toBe(404);
+    await revokeExportPermissions(database, databaseDemoUserIds.leader);
+    expect((await app.inject({ url: download, headers: leader })).statusCode).toBe(404);
+  });
+
   it("Hydro 多题 ZIP 的预览数量会固定为任务项目数并逐题写入", async () => {
     const pluginStore = new InMemoryPluginStore();
     const pluginHost = new TrustedPluginHost(createBuiltinPluginDefinitions(), pluginStore);

@@ -44,6 +44,11 @@ export const createContestInputSchema = contestFieldsSchema.refine(hasValidTimeR
 });
 
 export const updateContestInputSchema = contestFieldsSchema.partial().extend({
+  // PATCH omission must preserve existing values, not apply create-time defaults.
+  description: z.string().max(20_000).optional(),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
+  members: z.array(contestMemberInputSchema).max(2_000).optional(),
   state: contestStateSchema.optional(),
   expectedUpdatedAt: z.string().datetime()
 }).refine(hasValidTimeRange, {

@@ -159,7 +159,7 @@ export function AgentAccessPanel({ userId }: { userId?: string }) {
     <section className="plain-panel account-security-panel agent-access-panel" aria-label="外接 AI">
       <h2>外接 AI</h2>
       <p className="muted-note">
-        让你信任的 AI 助手按账号权限投题、审题。导航栏的星光图标也可快速接入。
+        让你信任的 AI 助手按账号权限投题、审题、组题和整理题目。导航栏的星光图标也可快速接入。
       </p>
       {state.isPending ? (
         <p>正在读取…</p>

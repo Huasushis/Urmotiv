@@ -2,6 +2,8 @@
 
 Urmotiv 的 HTTP API 当前版本是 `/api/v1`。请求和响应由 `@urmotiv/contracts` 中的 Zod（运行时数据校验器）模式校验；新增字段不会让客户端可以跳过既有必填字段，未知字段在严格模式下会被拒绝。除健康检查、登录入口、OAuth 回调和公开投稿榜单外，业务接口都需要浏览器会话 Cookie；机器人接口使用 `Authorization: Bearer` 令牌。
 
+外接 AI 使用独立的 `/api/v1/agent` Bearer 接口。`GET /api/v1/agent/endpoints` 返回当前部署的业务目录，标明可直接调用、必须走审核反馈流程、或必须由人在网页确认。已开放的网页业务路径 `/api/v1/X` 对应 `/api/v1/agent/api/X`，输入与返回格式沿用本文，权限及版本检查不变；原网页路径不直接接受外接令牌。登录、密码、令牌签发等认证接口不转换，关键操作不因出现在目录中就允许 Agent 执行。完整范围与组题示例见[外接 AI 助手](agent-access.md)。
+
 ## 投稿榜单与联系资料
 
 `GET /api/v1/leaderboard` 不要求登录。查询参数 `sort` 支持 `submitted`（默认）、`approved`、`rejected`；`page` 从 1 开始，`pageSize` 默认 30、最多 100。返回 `{ items, total, page, pageSize }`，每项仅有账号 `id`、公开 `nickname` 和三个计数。投稿总数按题目去重，重复送审不重复累计；统计当前未删除、曾提交过或非草稿状态的站内/题目包投稿，排除迁移资料、机器人、root 和停用账号。通过/拒绝按当前状态计数。此接口有意公开汇总贡献，不提供题号、标题、内容、用户名或联系信息，也不接受题目关键词、来源等筛选。

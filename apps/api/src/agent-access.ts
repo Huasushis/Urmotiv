@@ -176,7 +176,11 @@ export function registerAgentRoutes(
     const user = await agent(request),
       state = await visibleState(user);
     return {
-      account: { id: user.id, accountType: user.accountType },
+      account: {
+        id: user.id,
+        accountType: user.accountType,
+        permissions: service.getSessionUser(user).permissions,
+      },
       preferences: { notes: state.notes, autoReview: state.autoReview },
       examples: state.examples,
       instructions:
@@ -187,13 +191,17 @@ export function registerAgentRoutes(
   app.get("/api/v1/agent/skill", async (request) => {
     await agent(request);
     return {
-      version: 1,
+      version: 2,
+      endpoints: "/api/v1/agent/endpoints",
       authentication:
         "Authorization: Bearer <token>；仅发送到本网站同源 /api/v1/agent/；禁止放入 URL、日志或版本库。不要跟随跨站重定向。",
       workflow: [
+        "GET endpoints 获取完整业务接口目录和参数格式；direct 可按账号权限调用，human_only 需本人到网站确认；目录不代表对象授权。",
         "GET context 读取自己的偏好与人工确认案例",
         "GET tags 获取可用知识点；GET problems 查询有权访问的题目；GET problems/:id 读取详情",
         "POST problems 建草稿；PATCH problems/:id 更新；POST problems/:id/submit 使用 expectedRevision 投稿",
+        "组题：GET api/contests；POST api/contests 用已通过题目建草稿；PATCH api/contests/:contestId 携带 expectedUpdatedAt 调整题序、分值及说明。成员授权和状态变更到网站确认。",
+        "附件、导入导出、统计和有权查看的管理信息通过目录中的 api/... 接口使用。二进制上传传 application/octet-stream；下载继续检查权限。",
         "POST problems/:id/reviews 提交 {review,expectedRevision,uncertain,confidence}；needsHuman=true 时停止提交并告诉用户到个人资料确认",
         "重新 GET context 读取人工纠正；每次操作前重新读取题目版本。技术正确性与个人口味分别判断，不用偏好掩盖错误。",
       ],
@@ -205,7 +213,7 @@ export function registerAgentRoutes(
         review: z.toJSONSchema(proposalSchema),
       },
       criticalOperations:
-        "删除、撤回、终审、权限、账号、系统及令牌管理仅限网站人工操作，外接令牌不能调用。",
+        "删除、撤回、终审、冻结字段强改、组题状态和成员授权、公告发布、权限、账号、系统及令牌管理仅限网站人工操作，外接令牌不能执行。接口目录会标明 human_only；不得用通用接口绕过审核学习和人工确认。",
       learning:
         "仅从本人在网站确认的案例学习；至少10例且最近20例90%原样接受、本人开启自动审核、当前无疑问且置信度>=0.95才允许自动提交。这是放行门槛，不代表实际准确率。",
     };

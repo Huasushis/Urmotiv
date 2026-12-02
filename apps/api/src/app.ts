@@ -1,4 +1,5 @@
 import {AgentAccess,registerAgentRoutes} from './agent-access';
+import { createAgentApi } from './agent-api';
 import { randomUUID } from "node:crypto";
 import { emailNotificationPreferencesSchema } from '@urmotiv/contracts';
 import { ReviewEmailService, sendReviewEmail } from './review-email';
@@ -726,6 +727,7 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
     credentials: true
   });
   await app.register(cookie);
+  const agentApi = options.agentAccess ? createAgentApi(app, options.agentAccess, dependencies.store) : undefined;
   // 原始字节上传（题目文件、传输包、头像）都依赖该透传解析器；无条件注册。
   app.addContentTypeParser(
     "application/octet-stream",
@@ -869,7 +871,7 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
   }
 
   async function currentUser(request: FastifyRequest): Promise<StoredUser | undefined> {
-    return (await currentSession(request))?.user;
+    return agentApi?.user(request) ?? (await currentSession(request))?.user;
   }
 
   async function requireUser(request: FastifyRequest): Promise<StoredUser> {
@@ -918,6 +920,11 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
   }
 
   async function requireServiceAccountManager(request: FastifyRequest): Promise<StoredUser> {
+    const external = agentApi?.user(request);
+    if (external) {
+      if (external.accountType !== "human" || !hasPermission(external, "service_account.manage", {}, dependencies.now())) throw notFound();
+      return external;
+    }
     return (await requireServiceAccountManagerContext(request)).user;
   }
 
@@ -935,6 +942,11 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
   }
 
   async function requireOAuthManager(request: FastifyRequest): Promise<StoredUser> {
+    const external = agentApi?.user(request);
+    if (external) {
+      if (external.accountType !== "human" || !hasPermission(external, "system.manage", {}, dependencies.now()) || !hasPermission(external, "user.permission.manage", {}, dependencies.now())) throw notFound();
+      return external;
+    }
     return (await requireOAuthManagerContext(request)).user;
   }
 
@@ -3166,6 +3178,7 @@ export async function createApp(options: ApiAppOptions = {}): Promise<FastifyIns
     return {ok:true};
   });
 
+  agentApi?.install();
   return app;
 }
 

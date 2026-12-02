@@ -62,7 +62,7 @@ export function AgentConnectButton() {
           </button>
         </header>
         <div className="agent-connect-content">
-          <p>把接入提示词粘贴到你信任的 Agent，然后直接告诉它要投题还是审题。</p>
+          <p>把接入提示词粘贴到你信任的 Agent，告诉它要投题、审题、组题或整理题目。</p>
           <div className="agent-connect-steps">
             <span>复制提示词</span>
             <span aria-hidden="true">→</span>
